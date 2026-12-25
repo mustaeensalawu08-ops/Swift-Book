@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="116" fill="#1e4335"/>
-  <circle cx="256" cy="256" r="178" fill="none" stroke="#aebdab" stroke-width="10"/>
-  <text x="256" y="340" text-anchor="middle" fill="#fff" font-family="Georgia,serif" font-size="250" font-style="italic">S</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#ff3155"/>
+  <path fill="#ffd400" d="M198 769C190 533 290 298 528 154c20 91 5 190-12 248C385 489 272 614 198 769Z"/>
+  <path fill="#fff" d="M219 782C345 532 553 365 853 301 810 446 733 548 618 642 477 656 341 706 219 782Z"/>
+  <path fill="#1b103f" d="M215 814c198-132 427-194 643-131-144 165-403 235-643 131Z"/>
 </svg>

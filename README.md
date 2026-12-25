@@ -21,6 +21,7 @@ A polished reading app built with React, Vite, PWA support, and Capacitor Androi
 - HD photo and video sharing
 - PWA installation support
 - Android project with debug APK build command
+- Custom Swift Book logo and a minimal “Made by Alpha” splash screen
 
 ## Development
 
@@ -49,3 +50,7 @@ The output is `android/app/build/outputs/apk/debug/app-debug.apk`.
 ## Payments
 
 No payment provider credentials are included. Membership, tip, and payout actions remain disabled until a payment provider is explicitly configured.
+
+## Creator
+
+Swift Book is created by **@mustaeen11**.

@@ -22,6 +22,7 @@ const channels = [
 
 function App() {
   const [user, setUser] = useState(() => localStorage.getItem('swift-book-user'))
+  const [showSplash, setShowSplash] = useState(true)
   const [username, setUsername] = useState(() => localStorage.getItem('swift-book-username') || '')
   const [mode, setMode] = useState('login')
   const [active, setActive] = useState('Library')
@@ -48,6 +49,11 @@ function App() {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
     }
+  }, [])
+
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowSplash(false), 1200)
+    return () => window.clearTimeout(splashTimer)
   }, [])
 
   function handleAuth(event) {
@@ -146,13 +152,21 @@ function App() {
   if (!user) {
     return (
       <main className="auth-page">
+        {showSplash && <div className="splash-screen" aria-label="Swift Book loading">
+          <img src="/swift-book.svg" alt="" />
+          <strong>Swift Book</strong>
+          <span>Made by Alpha</span>
+        </div>}
         <section className="auth-art" aria-label="Swift Book">
-          <div className="art-mark"><span>S</span></div>
-          <p>Stories move.<br />Your library follows.</p>
+          <div className="art-mark"><img src="/swift-book.svg" alt="Swift Book logo" /></div>
+          <div className="auth-art-caption">
+            <p>Stories move.<br />Your library follows.</p>
+            <span className="creator-credit">Created by @mustaeen11</span>
+          </div>
         </section>
         <section className="auth-card">
           <button className="brand" onClick={() => setMode('login')} aria-label="Swift Book home">
-            <span className="brand-icon">S</span><span>Swift Book</span>
+            <img className="brand-icon" src="/swift-book.svg" alt="" /><span>Swift Book</span>
           </button>
           <div className="auth-copy">
             <p className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Start reading'}</p>
@@ -179,8 +193,13 @@ function App() {
 
   return (
     <main className="app-shell">
+      {showSplash && <div className="splash-screen" aria-label="Swift Book loading">
+        <img src="/swift-book.svg" alt="" />
+        <strong>Swift Book</strong>
+        <span>Made by Alpha</span>
+      </div>}
       <aside className="sidebar">
-        <div className="brand"><span className="brand-icon">S</span><span>Swift Book</span></div>
+        <div className="brand"><img className="brand-icon" src="/swift-book.svg" alt="" /><span>Swift Book<small className="brand-credit">Created by @mustaeen11</small></span></div>
         <nav>
           {['Library', 'Discover', 'Friends', 'Channels', 'Saved', 'Creator Studio'].map((item) => (
             <button key={item} className={active === item ? 'active' : ''} onClick={() => setActive(item)}>
@@ -198,7 +217,7 @@ function App() {
                 ? <span className="gold-verified" title="Gold verified creator" aria-label="Gold verified creator">✓</span>
                 : blueTickSubscription && <span className="blue-verified" title="Blue verified creator" aria-label="Blue verified creator">✓</span>}
             </strong>
-            <span>@{username || 'reader'} · Creator · Reader</span>
+            <span>@{username || 'reader'} · App Creator · Founder</span>
           </div>
           <button onClick={() => { localStorage.removeItem('swift-book-user'); localStorage.removeItem('swift-book-username'); setUsername(''); setUser(null) }} title="Sign out">↗</button>
         </div>
