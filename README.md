@@ -49,6 +49,8 @@ npm run android:apk
 
 The output is `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+You can also download a built APK from **Actions → Build Android APK → Artifacts** in GitHub. The artifact is retained for 30 days and can be downloaded on your phone while signed into the repository.
+
 ## Payments
 
 No payment provider credentials are included. Membership, tip, and payout actions remain disabled until a payment provider is explicitly configured.
