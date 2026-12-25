@@ -22,6 +22,7 @@ const channels = [
 
 function App() {
   const [user, setUser] = useState(() => localStorage.getItem('swift-book-user'))
+  const [username, setUsername] = useState(() => localStorage.getItem('swift-book-username') || '')
   const [mode, setMode] = useState('login')
   const [active, setActive] = useState('Library')
   const [selected, setSelected] = useState(null)
@@ -31,6 +32,17 @@ function App() {
   const [joined, setJoined] = useState(() => JSON.parse(localStorage.getItem('swift-book-channels') || '[]'))
   const [membership, setMembership] = useState(() => localStorage.getItem('swift-book-membership') || 'free')
   const [analyticsConsent, setAnalyticsConsent] = useState(() => localStorage.getItem('swift-book-analytics-consent') === 'true')
+  const followers = Number(localStorage.getItem('swift-book-followers') || 2000)
+  const [blueTickSubscription, setBlueTickSubscription] = useState(() => localStorage.getItem('swift-book-blue-tick') === 'active')
+  const [goldTickSubscription, setGoldTickSubscription] = useState(() => localStorage.getItem('swift-book-gold-tick') === 'active')
+  const [adsEnabled, setAdsEnabled] = useState(() => localStorage.getItem('swift-book-ads') === 'enabled')
+  const [voiceCall, setVoiceCall] = useState(null)
+  const [customSpaces, setCustomSpaces] = useState(() => JSON.parse(localStorage.getItem('swift-book-spaces') || '[]'))
+  const [spaceName, setSpaceName] = useState('')
+  const [spaceType, setSpaceType] = useState('Community')
+  const [sharedMedia, setSharedMedia] = useState([])
+  const blueTickEligible = followers >= 2000
+  const goldTickEligible = followers > 10000
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
@@ -42,6 +54,22 @@ function App() {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const name = form.get('name')?.trim() || form.get('email')?.split('@')[0] || 'Reader'
+    let handle = String(form.get('username') || '').trim().replace(/^@/, '').toLowerCase()
+    if (mode === 'signup') {
+      handle = handle.replace(/[^a-z0-9_]/g, '')
+      if (!handle) return
+      const usernames = JSON.parse(localStorage.getItem('swift-book-usernames') || '[]')
+      if (usernames.includes(handle)) {
+        event.currentTarget.querySelector('[name="username"]')?.setCustomValidity('This username is already taken.')
+        event.currentTarget.querySelector('[name="username"]')?.reportValidity()
+        return
+      }
+      localStorage.setItem('swift-book-usernames', JSON.stringify([...usernames, handle]))
+    } else {
+      handle = handle || name.toLowerCase().replace(/[^a-z0-9_]/g, '')
+    }
+    localStorage.setItem('swift-book-username', handle)
+    setUsername(handle)
     localStorage.setItem('swift-book-user', name)
     setUser(name)
   }
@@ -74,6 +102,47 @@ function App() {
     localStorage.setItem('swift-book-analytics-consent', String(value))
   }
 
+  function toggleBlueTickSubscription() {
+    if (!blueTickEligible) return
+    const next = !blueTickSubscription
+    setBlueTickSubscription(next)
+    localStorage.setItem('swift-book-blue-tick', next ? 'active' : 'inactive')
+  }
+
+  function toggleGoldTickSubscription() {
+    if (!goldTickEligible) return
+    const next = !goldTickSubscription
+    setGoldTickSubscription(next)
+    localStorage.setItem('swift-book-gold-tick', next ? 'active' : 'inactive')
+  }
+
+  function toggleAds() {
+    const next = !adsEnabled
+    setAdsEnabled(next)
+    localStorage.setItem('swift-book-ads', next ? 'enabled' : 'disabled')
+  }
+
+  function createSpace(event) {
+    event.preventDefault()
+    const name = spaceName.trim()
+    if (!name) return
+    const next = [...customSpaces, { id: Date.now(), name, type: spaceType, members: 1, joined: true, color: spaceType === 'Group' ? '#b69a78' : '#7e9986' }]
+    setCustomSpaces(next)
+    localStorage.setItem('swift-book-spaces', JSON.stringify(next))
+    setSpaceName('')
+  }
+
+  function shareMedia(event) {
+    const files = Array.from(event.currentTarget.files || [])
+    const media = files.map((file) => ({
+      id: `${file.name}-${file.lastModified}`,
+      name: file.name,
+      type: file.type,
+      url: URL.createObjectURL(file),
+    }))
+    setSharedMedia((current) => [...media, ...current])
+  }
+
   if (!user) {
     return (
       <main className="auth-page">
@@ -95,6 +164,7 @@ function App() {
           </div>
           <form onSubmit={handleAuth}>
             {mode === 'signup' && <label>Full name<input name="name" placeholder="Alex Morgan" required /></label>}
+            {mode === 'signup' && <label>Username<input name="username" placeholder="alex_reads" pattern="[A-Za-z0-9_]{3,20}" title="3–20 letters, numbers, or underscores" required onInput={(event) => event.currentTarget.setCustomValidity('')} /></label>}
             <label>Email address<input name="email" type="email" placeholder="you@example.com" required /></label>
             <label>Password<input name="password" type="password" placeholder="At least 8 characters" minLength="8" required /></label>
             <button className="primary" type="submit">{mode === 'login' ? 'Sign in' : 'Create account'} <span>→</span></button>
@@ -120,8 +190,17 @@ function App() {
         </nav>
         <div className="profile">
           <div className="avatar">{user.charAt(0).toUpperCase()}</div>
-          <div><strong>{user}<span className="verified" title="Verified creator" aria-label="Verified creator">✓</span></strong><span>Creator · Reader</span></div>
-          <button onClick={() => { localStorage.removeItem('swift-book-user'); setUser(null) }} title="Sign out">↗</button>
+          <div>
+            <strong>
+              {user}
+              <span className="verified" title="Verified creator" aria-label="Verified creator">✓</span>
+              {goldTickSubscription
+                ? <span className="gold-verified" title="Gold verified creator" aria-label="Gold verified creator">✓</span>
+                : blueTickSubscription && <span className="blue-verified" title="Blue verified creator" aria-label="Blue verified creator">✓</span>}
+            </strong>
+            <span>@{username || 'reader'} · Creator · Reader</span>
+          </div>
+          <button onClick={() => { localStorage.removeItem('swift-book-user'); localStorage.removeItem('swift-book-username'); setUsername(''); setUser(null) }} title="Sign out">↗</button>
         </div>
       </aside>
 
@@ -149,7 +228,7 @@ function App() {
           <section className="social-view">
             <div className="social-heading">
               <div><p className="eyebrow">Your community</p><h2>Friends</h2></div>
-              <div className="social-stats"><strong>{friends.length}</strong><span>Friends</span><strong>{following.length}</strong><span>Following</span></div>
+              <div className="social-stats"><strong>{friends.length}</strong><span>Friends</span><strong>{following.length}</strong><span>Following</span><strong>{followers.toLocaleString()}</strong><span>Followers</span></div>
             </div>
             <div className="people-grid">
               {people.map((person) => (
@@ -163,6 +242,8 @@ function App() {
                     <button className={following.includes(person.id) ? 'follow active-action' : 'follow'} onClick={() => toggleFollowing(person.id)}>
                       {following.includes(person.id) ? 'Following' : 'Follow'}
                     </button>
+                    <button className="call-button" onClick={() => setVoiceCall({ person, mode: 'voice' })}>Voice</button>
+                    <button className="call-button" onClick={() => setVoiceCall({ person, mode: 'video' })}>Video</button>
                   </div>
                 </article>
               ))}
@@ -173,6 +254,38 @@ function App() {
             <div className="social-heading">
               <div><p className="eyebrow">Read together</p><h2>Channels</h2></div>
             </div>
+            <form className="space-form" onSubmit={createSpace}>
+              <input value={spaceName} onChange={(event) => setSpaceName(event.target.value)} placeholder="Create a group or community" required />
+              <select value={spaceType} onChange={(event) => setSpaceType(event.target.value)} aria-label="Space type">
+                <option>Community</option>
+                <option>Group</option>
+              </select>
+              <button type="submit">Create</button>
+            </form>
+            {sharedMedia.length > 0 && (
+              <div className="media-strip">
+                {sharedMedia.map((item) => item.type.startsWith('video/')
+                  ? <video key={item.id} src={item.url} controls playsInline />
+                  : <img key={item.id} src={item.url} alt={item.name} />)}
+              </div>
+            )}
+            <label className="hd-upload">
+              <input type="file" accept="image/*,video/*" multiple onChange={shareMedia} />
+              <span>Share photo or video in HD</span>
+            </label>
+            {customSpaces.length > 0 && (
+              <div className="channel-grid custom-spaces">
+                {customSpaces.map((space) => (
+                  <article className="channel-card" key={space.id}>
+                    <div className="channel-cover" style={{ background: space.color }}>{space.type === 'Group' ? 'G' : 'C'}</div>
+                    <p className="channel-category">{space.type}</p>
+                    <h3>{space.name}</h3>
+                    <p>Your new {space.type.toLowerCase()} is ready for members.</p>
+                    <div className="channel-footer"><span>{space.members} member</span><button className="primary-small">Joined ✓</button></div>
+                  </article>
+                ))}
+              </div>
+            )}
             <div className="channel-grid">
               {channels.map((channel) => (
                 <article className="channel-card" key={channel.id}>
@@ -194,8 +307,67 @@ function App() {
             <div className="revenue-cards">
               <article><span>Available balance</span><strong>$0.00</strong><small>Payout unavailable</small></article>
               <article><span>Monthly revenue</span><strong>$0.00</strong><small>Ready to grow</small></article>
-              <article><span>Members</span><strong>{following.length}</strong><small>Direct followers</small></article>
+              <article><span>Followers</span><strong>{followers.toLocaleString()}</strong><small>{blueTickEligible ? 'Blue tick eligible' : `${Math.max(0, 2000 - followers)} more needed`}</small></article>
             </div>
+            <article className="blue-tick-card">
+              <div className="blue-tick-mark">✓</div>
+              <div className="blue-tick-copy">
+                <p className="eyebrow">Creator verification</p>
+                <h3>Blue verified badge</h3>
+                <p>{blueTickEligible ? 'You have reached 2,000 followers and qualify for the blue tick.' : `Reach 2,000 followers to qualify. ${Math.max(0, 2000 - followers)} followers to go.`}</p>
+              </div>
+              <div className="blue-tick-plan">
+                <strong>₦3,800</strong><span>/ month</span>
+                <button
+                  className={blueTickSubscription ? 'secondary active-action' : 'primary'}
+                  disabled={!blueTickEligible}
+                  onClick={toggleBlueTickSubscription}
+                >
+                  {blueTickSubscription ? 'Cancel subscription' : blueTickEligible ? 'Subscribe' : 'Not eligible'}
+                </button>
+              </div>
+            </article>
+            <article className="gold-tick-card">
+              <div className="gold-tick-mark">✓</div>
+              <div className="gold-tick-copy">
+                <p className="eyebrow">Premium creator verification</p>
+                <h3>Gold verified badge</h3>
+                <p>{goldTickEligible ? 'You have more than 10,000 followers and qualify for the gold tick.' : `Have more than 10,000 followers to qualify. ${Math.max(0, 10001 - followers)} followers to reach the next tier.`}</p>
+              </div>
+              <div className="gold-tick-plan">
+                <strong>₦9,000</strong><span>/ month</span>
+                <button
+                  className={goldTickSubscription ? 'secondary active-action' : 'primary'}
+                  disabled={!goldTickEligible}
+                  onClick={toggleGoldTickSubscription}
+                >
+                  {goldTickSubscription ? 'Cancel subscription' : goldTickEligible ? 'Subscribe' : 'Not eligible'}
+                </button>
+              </div>
+            </article>
+            <article className="payout-card">
+              <div>
+                <p className="eyebrow">Payout account</p>
+                <h3>Opay / PalmPay</h3>
+                <p>Account ending in 8071</p>
+              </div>
+              <span className="payment-status">Payouts not configured</span>
+            </article>
+            <article className="ad-card">
+              <div className="ad-preview">
+                <span>AD</span>
+                <strong>Sponsored placement</strong>
+                <small>192 × 48 library banner</small>
+              </div>
+              <div className="ad-copy">
+                <p className="eyebrow">Advertising</p>
+                <h3>Sell book and brand placements</h3>
+                <p>Each approved ad placement is priced at <strong>₦1,500</strong>.</p>
+              </div>
+              <button className={adsEnabled ? 'secondary active-action' : 'primary'} onClick={toggleAds}>
+                {adsEnabled ? 'Ad sales active' : 'Enable ad sales'}
+              </button>
+            </article>
             <div className="monetization-grid">
               <article className="membership-card">
                 <p className="eyebrow">Reader membership</p>
@@ -255,6 +427,21 @@ function App() {
           </>
         )}
       </section>
+      {voiceCall && (
+        <div className={`call-overlay ${voiceCall.mode}`} role="dialog" aria-modal="true" aria-label={`${voiceCall.mode} call`}>
+          {voiceCall.mode === 'video' && <div className="video-preview"><span>Camera preview</span></div>}
+          <div className="call-person">
+            <div className="call-avatar" style={{ background: voiceCall.person.color }}>{voiceCall.person.initials}</div>
+            <h2>{voiceCall.person.name}</h2>
+            <p>{voiceCall.mode === 'video' ? 'Video call' : 'Voice call'} · Calling</p>
+          </div>
+          <div className="call-controls">
+            <button type="button" title="Mute microphone">Mic</button>
+            {voiceCall.mode === 'video' && <button type="button" title="Toggle camera">Cam</button>}
+            <button type="button" className="end-call" onClick={() => setVoiceCall(null)} title="End call">End</button>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

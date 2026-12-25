@@ -11,6 +11,14 @@ A polished reading app built with React, Vite, PWA support, and Capacitor Androi
 - Creator Studio with owner-only monetization placeholders
 - Consent-based anonymous audience insights
 - Green verified-creator badge
+- Blue verified badge at 2,000+ followers for ₦3,800/month
+- Gold verified badge at more than 10,000 followers for ₦9,000/month
+- Payout setup status for Opay/PalmPay accounts
+- Fixed ₦1,500 ad placements
+- Credential-free voice and video call interface
+- Unique usernames
+- User-created groups and communities
+- HD photo and video sharing
 - PWA installation support
 - Android project with debug APK build command
 
