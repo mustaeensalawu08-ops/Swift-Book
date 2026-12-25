@@ -7,6 +7,8 @@ A polished reading app built with React, Vite, PWA support, and Capacitor Androi
 - Sign-in and account creation demo
 - Personal library and reading view
 - Friends and followers
+- Editable reader and creator profile
+- Notification center with unread/read controls
 - Reading channels
 - Creator Studio with owner-only monetization placeholders
 - Consent-based anonymous audience insights

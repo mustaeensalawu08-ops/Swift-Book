@@ -24,6 +24,19 @@ function App() {
   const [user, setUser] = useState(() => localStorage.getItem('swift-book-user'))
   const [showSplash, setShowSplash] = useState(true)
   const [username, setUsername] = useState(() => localStorage.getItem('swift-book-username') || '')
+  const [profileData, setProfileData] = useState(() => ({
+    name: localStorage.getItem('swift-book-user') || '',
+    username: localStorage.getItem('swift-book-username') || '',
+    bio: '',
+    location: '',
+    favoriteGenre: 'Literary fiction',
+    ...JSON.parse(localStorage.getItem('swift-book-profile') || '{}'),
+  }))
+  const [profileDraft, setProfileDraft] = useState(profileData)
+  const [editingProfile, setEditingProfile] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [notifications, setNotifications] = useState(() => JSON.parse(localStorage.getItem('swift-book-notifications') || '[]'))
+  const [notificationFilter, setNotificationFilter] = useState('All')
   const [mode, setMode] = useState('login')
   const [active, setActive] = useState('Library')
   const [selected, setSelected] = useState(null)
@@ -77,25 +90,91 @@ function App() {
     localStorage.setItem('swift-book-username', handle)
     setUsername(handle)
     localStorage.setItem('swift-book-user', name)
+    const nextProfile = { ...profileData, name, username: handle }
+    localStorage.setItem('swift-book-profile', JSON.stringify(nextProfile))
+    setProfileData(nextProfile)
     setUser(name)
+  }
+
+  function saveProfile(event) {
+    event.preventDefault()
+    const nextName = profileDraft.name.trim()
+    const nextUsername = profileDraft.username.trim().replace(/^@/, '').toLowerCase()
+    if (!nextName || !/^[a-z0-9_]{3,20}$/.test(nextUsername)) {
+      setProfileError('Enter a name and a username with 3–20 letters, numbers, or underscores.')
+      return
+    }
+
+    const registeredUsernames = JSON.parse(localStorage.getItem('swift-book-usernames') || '[]')
+    if (nextUsername !== profileData.username && registeredUsernames.includes(nextUsername)) {
+      setProfileError('That username is already taken.')
+      return
+    }
+    if (nextUsername !== profileData.username) {
+      localStorage.setItem('swift-book-usernames', JSON.stringify([
+        ...registeredUsernames.filter((registered) => registered !== profileData.username),
+        nextUsername,
+      ]))
+    }
+
+    const nextProfile = { ...profileDraft, name: nextName, username: nextUsername }
+    setProfileData(nextProfile)
+    setProfileDraft(nextProfile)
+    setUser(nextName)
+    setUsername(nextUsername)
+    localStorage.setItem('swift-book-profile', JSON.stringify(nextProfile))
+    localStorage.setItem('swift-book-user', nextName)
+    localStorage.setItem('swift-book-username', nextUsername)
+    addNotification('Profile updated', 'Your profile details were saved.')
+    setProfileError('')
+    setEditingProfile(false)
+  }
+
+  function cancelProfileEdit() {
+    setProfileDraft(profileData)
+    setProfileError('')
+    setEditingProfile(false)
+  }
+
+  function addNotification(title, detail) {
+    const next = [{ id: Date.now(), title, detail, createdAt: new Date().toISOString(), read: false }, ...notifications]
+    setNotifications(next)
+    localStorage.setItem('swift-book-notifications', JSON.stringify(next))
+  }
+
+  function markAllNotificationsRead() {
+    const next = notifications.map((notification) => ({ ...notification, read: true }))
+    setNotifications(next)
+    localStorage.setItem('swift-book-notifications', JSON.stringify(next))
+  }
+
+  function clearNotifications() {
+    setNotifications([])
+    localStorage.setItem('swift-book-notifications', '[]')
   }
 
   function toggleFriend(id) {
     const next = friends.includes(id) ? friends.filter((item) => item !== id) : [...friends, id]
     setFriends(next)
     localStorage.setItem('swift-book-friends', JSON.stringify(next))
+    const person = people.find((item) => item.id === id)
+    if (person && next.includes(id)) addNotification('Friend added', `You added ${person.name} to your friends.`)
   }
 
   function toggleFollowing(id) {
     const next = following.includes(id) ? following.filter((item) => item !== id) : [...following, id]
     setFollowing(next)
     localStorage.setItem('swift-book-following', JSON.stringify(next))
+    const person = people.find((item) => item.id === id)
+    if (person && next.includes(id)) addNotification('Following a reader', `You are now following ${person.name}.`)
   }
 
   function toggleChannel(id) {
     const next = joined.includes(id) ? joined.filter((item) => item !== id) : [...joined, id]
     setJoined(next)
     localStorage.setItem('swift-book-channels', JSON.stringify(next))
+    const channel = channels.find((item) => item.id === id)
+    if (channel && next.includes(id)) addNotification('Channel joined', `You joined ${channel.name}.`)
   }
 
   function chooseMembership(plan) {
@@ -201,9 +280,10 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><img className="brand-icon" src="/swift-book.svg" alt="" /><span>Swift Book<small className="brand-credit">Created by @mustaeen11</small></span></div>
         <nav>
-          {['Library', 'Discover', 'Friends', 'Channels', 'Saved', 'Creator Studio'].map((item) => (
-            <button key={item} className={active === item ? 'active' : ''} onClick={() => setActive(item)}>
-              <span>{item === 'Library' ? '▦' : item === 'Discover' ? '⌕' : item === 'Friends' ? '◎' : item === 'Channels' ? '#' : item === 'Saved' ? '♡' : '$'}</span>{item}
+          {['Library', 'Discover', 'Friends', 'Channels', 'Notifications', 'Saved', 'Profile', 'Creator Studio'].map((item) => (
+            <button key={item} className={active === item ? 'active' : ''} onClick={() => setActive(item)} aria-current={active === item ? 'page' : undefined}>
+              <span>{item === 'Library' ? '▦' : item === 'Discover' ? '⌕' : item === 'Friends' ? '◎' : item === 'Channels' ? '#' : item === 'Notifications' ? '♢' : item === 'Saved' ? '♡' : item === 'Profile' ? '◉' : '$'}</span>{item}
+              {item === 'Notifications' && notifications.some((notification) => !notification.read) && <i className="nav-unread" aria-label="Unread notifications" />}
             </button>
           ))}
         </nav>
@@ -315,6 +395,90 @@ function App() {
                   <div className="channel-footer"><span>{channel.members} members</span><button className={joined.includes(channel.id) ? 'secondary active-action' : 'primary-small'} onClick={() => toggleChannel(channel.id)}>{joined.includes(channel.id) ? 'Joined ✓' : 'Join channel'}</button></div>
                 </article>
               ))}
+            </div>
+          </section>
+        ) : active === 'Profile' ? (
+          <section className="profile-page">
+            <div className="profile-page-heading">
+              <div><p className="eyebrow">Your reading identity</p><h2>Profile</h2></div>
+              {!editingProfile && <button className="secondary profile-edit-trigger" onClick={() => { setProfileDraft(profileData); setEditingProfile(true) }}>Edit profile</button>}
+            </div>
+            <article className="profile-sheet">
+              <div className="profile-banner"><span>SWIFT BOOK · CREATOR PROFILE</span></div>
+              <div className="profile-overview">
+                <div className="profile-large-avatar">{(profileData.name || user).charAt(0).toUpperCase()}</div>
+                <div className="profile-title">
+                  <h3>{profileData.name || user}<span className="verified" title="App creator verified">✓</span>{goldTickSubscription ? <span className="gold-verified" title="Gold verified">✓</span> : blueTickSubscription ? <span className="blue-verified" title="Blue verified">✓</span> : null}</h3>
+                  <p>@{profileData.username || username || 'reader'} · App creator</p>
+                </div>
+              </div>
+              {editingProfile ? (
+                <form className="profile-edit-form" onSubmit={saveProfile}>
+                  <div className="profile-form-row">
+                    <label>Display name<input name="name" value={profileDraft.name} onChange={(event) => setProfileDraft({ ...profileDraft, name: event.target.value })} required maxLength="60" /></label>
+                    <label>Username<input name="username" value={profileDraft.username} onChange={(event) => setProfileDraft({ ...profileDraft, username: event.target.value })} required minLength="3" maxLength="20" pattern="[A-Za-z0-9_]{3,20}" /></label>
+                  </div>
+                  <label>About you<textarea name="bio" value={profileDraft.bio} onChange={(event) => setProfileDraft({ ...profileDraft, bio: event.target.value })} placeholder="A little about your reading life…" maxLength="160" rows="3" /></label>
+                  <div className="profile-form-row">
+                    <label>Location<input name="location" value={profileDraft.location} onChange={(event) => setProfileDraft({ ...profileDraft, location: event.target.value })} placeholder="City, country" maxLength="60" /></label>
+                    <label>Favorite genre<select name="favoriteGenre" value={profileDraft.favoriteGenre} onChange={(event) => setProfileDraft({ ...profileDraft, favoriteGenre: event.target.value })}>
+                      {['Literary fiction', 'Fiction', 'Fantasy', 'Romance', 'Mystery', 'Biography', 'History', 'Science', 'Poetry', 'Nonfiction'].map((genre) => <option key={genre}>{genre}</option>)}
+                    </select></label>
+                  </div>
+                  {profileError && <p className="profile-error" role="alert">{profileError}</p>}
+                  <div className="profile-form-actions"><button className="primary" type="submit">Save profile</button><button className="secondary" type="button" onClick={cancelProfileEdit}>Cancel</button></div>
+                </form>
+              ) : (
+                <>
+                  <div className="profile-description">
+                    <p>{profileData.bio || 'Building a thoughtful reading community, one story at a time.'}</p>
+                    <div><span>{profileData.location || 'Location not set'}</span><span>Reads {profileData.favoriteGenre || 'Literary fiction'}</span></div>
+                  </div>
+                  <div className="profile-stats">
+                    <div><strong>{followers.toLocaleString()}</strong><span>Followers</span></div>
+                    <div><strong>{following.length}</strong><span>Following</span></div>
+                    <div><strong>{friends.length}</strong><span>Friends</span></div>
+                    <div><strong>{books.length}</strong><span>In library</span></div>
+                  </div>
+                  <div className="profile-library">
+                    <div className="profile-shelf-heading"><h3>On the shelf</h3><span>{books.filter((book) => book.progress > 0 && book.progress < 100).length} currently reading</span></div>
+                    <div className="profile-book-row">
+                      {books.map((book) => <button key={book.id} className="profile-book" onClick={() => setSelected(book)} aria-label={`Open ${book.title}`}>
+                        <span className="profile-book-cover" style={{ background: book.color }}>{book.title.charAt(0)}</span>
+                        <strong>{book.title}</strong><small>{book.progress}% read</small>
+                      </button>)}
+                    </div>
+                  </div>
+                </>
+              )}
+            </article>
+          </section>
+        ) : active === 'Notifications' ? (
+          <section className="notifications-page">
+            <div className="profile-page-heading">
+              <div><p className="eyebrow">Your activity</p><h2>Notifications</h2></div>
+              <div className="notification-actions">
+                <button className="secondary" onClick={markAllNotificationsRead} disabled={!notifications.some((notification) => !notification.read)}>Mark all read</button>
+                <button className="text-action" onClick={clearNotifications} disabled={!notifications.length}>Clear</button>
+              </div>
+            </div>
+            <div className="notification-filters">
+              {['All', 'Unread'].map((filter) => <button key={filter} className={notificationFilter === filter ? 'selected' : ''} onClick={() => setNotificationFilter(filter)}>{filter}{filter === 'Unread' && <span>{notifications.filter((notification) => !notification.read).length}</span>}</button>)}
+            </div>
+            <div className="notification-list">
+              {notifications.filter((notification) => notificationFilter === 'All' || !notification.read).length ? notifications.filter((notification) => notificationFilter === 'All' || !notification.read).map((notification) => (
+                <article key={notification.id} className={notification.read ? 'notification-row' : 'notification-row unread'}>
+                  <span className="notification-dot" />
+                  <div><h3>{notification.title}</h3><p>{notification.detail}</p><time>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(notification.createdAt))}</time></div>
+                  {!notification.read && <button className="text-action" onClick={() => {
+                    const next = notifications.map((item) => item.id === notification.id ? { ...item, read: true } : item)
+                    setNotifications(next)
+                    localStorage.setItem('swift-book-notifications', JSON.stringify(next))
+                  }}>Mark read</button>}
+                </article>
+              )) : (
+                <div className="notifications-empty"><span>♢</span><h3>{notificationFilter === 'Unread' ? 'You’re all caught up' : 'Nothing new yet'}</h3><p>Friend, channel, and profile activity you take in Swift Book will appear here.</p></div>
+              )}
             </div>
           </section>
         ) : active === 'Creator Studio' ? (
