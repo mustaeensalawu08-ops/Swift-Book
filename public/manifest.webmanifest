@@ -1,0 +1,17 @@
+{
+  "name": "Swift Book",
+  "short_name": "Swift Book",
+  "description": "A calm, personal digital library",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6f2",
+  "theme_color": "#1e4335",
+  "icons": [
+    {
+      "src": "/swift-book.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
