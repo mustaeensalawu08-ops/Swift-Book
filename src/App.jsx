@@ -108,6 +108,17 @@ function App() {
     setUser(name)
   }
 
+  function enterAsGuest() {
+    const guestName = 'Guest Reader'
+    const guestUsername = `guest_${Date.now().toString(36).slice(-6)}`
+    localStorage.setItem('swift-book-user', guestName)
+    localStorage.setItem('swift-book-username', guestUsername)
+    localStorage.removeItem('swift-book-owner-email')
+    setUsername(guestUsername)
+    setOwnerEmail('')
+    setUser(guestName)
+  }
+
   function saveProfile(event) {
     event.preventDefault()
     const nextName = profileDraft.name.trim()
@@ -274,6 +285,7 @@ function App() {
             <label>Password<input name="password" type="password" placeholder="At least 8 characters" minLength="8" required /></label>
             <button className="primary" type="submit">{mode === 'login' ? 'Sign in' : 'Create account'} <span>→</span></button>
           </form>
+          <button className="guest-login" type="button" onClick={enterAsGuest}>Continue without an account</button>
           <p className="privacy">By continuing, you agree to our Terms and Privacy Policy.</p>
         </section>
       </main>
