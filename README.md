@@ -62,3 +62,9 @@ No payment provider credentials are included. Membership, tip, and payout action
 ## Creator
 
 Swift Book is created by **@mustaeen11**.
+
+## Owner account
+
+The configured app owner is **mustaeensalawu08@gmail.com**. The client-side owner view appears when that email is used to sign in.
+
+For production security, this must be backed by Google OAuth and server-side role verification. Email matching alone is not authentication or authorization.

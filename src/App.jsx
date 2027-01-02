@@ -20,8 +20,12 @@ const channels = [
   { id: 3, name: 'The Daily Chapter', category: 'Community', members: '6.1k', description: 'A shared chapter, a short discussion, every day.', color: '#b59a78' },
 ]
 
+const OWNER_EMAIL = 'mustaeensalawu08@gmail.com'
+
 function App() {
   const [user, setUser] = useState(() => localStorage.getItem('swift-book-user'))
+  const [ownerEmail, setOwnerEmail] = useState(() => localStorage.getItem('swift-book-owner-email') || '')
+  const isOwner = ownerEmail.toLowerCase() === OWNER_EMAIL
   const [showSplash, setShowSplash] = useState(true)
   const [username, setUsername] = useState(() => localStorage.getItem('swift-book-username') || '')
   const [profileData, setProfileData] = useState(() => ({
@@ -72,6 +76,7 @@ function App() {
   function handleAuth(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const email = String(form.get('email') || '').trim().toLowerCase()
     const name = form.get('name')?.trim() || form.get('email')?.split('@')[0] || 'Reader'
     let handle = String(form.get('username') || '').trim().replace(/^@/, '').toLowerCase()
     if (mode === 'signup') {
@@ -93,6 +98,13 @@ function App() {
     const nextProfile = { ...profileData, name, username: handle }
     localStorage.setItem('swift-book-profile', JSON.stringify(nextProfile))
     setProfileData(nextProfile)
+    if (email === OWNER_EMAIL) {
+      localStorage.setItem('swift-book-owner-email', OWNER_EMAIL)
+      setOwnerEmail(OWNER_EMAIL)
+    } else {
+      localStorage.removeItem('swift-book-owner-email')
+      setOwnerEmail('')
+    }
     setUser(name)
   }
 
@@ -280,9 +292,9 @@ function App() {
       <aside className="sidebar">
         <div className="brand"><img className="brand-icon" src="/swift-book.svg" alt="" /><span>Swift Book<small className="brand-credit">Created by @mustaeen11</small></span></div>
         <nav>
-          {['Library', 'Discover', 'Friends', 'Channels', 'Notifications', 'Saved', 'Profile', 'Creator Studio'].map((item) => (
+          {['Library', 'Discover', 'Friends', 'Channels', 'Notifications', 'Saved', 'Profile', 'Creator Studio', ...(isOwner ? ['Administration'] : [])].map((item) => (
             <button key={item} className={active === item ? 'active' : ''} onClick={() => setActive(item)} aria-current={active === item ? 'page' : undefined}>
-              <span>{item === 'Library' ? '▦' : item === 'Discover' ? '⌕' : item === 'Friends' ? '◎' : item === 'Channels' ? '#' : item === 'Notifications' ? '♢' : item === 'Saved' ? '♡' : item === 'Profile' ? '◉' : '$'}</span>{item}
+              <span>{item === 'Library' ? '▦' : item === 'Discover' ? '⌕' : item === 'Friends' ? '◎' : item === 'Channels' ? '#' : item === 'Notifications' ? '♢' : item === 'Saved' ? '♡' : item === 'Profile' ? '◉' : item === 'Administration' ? '◆' : '$'}</span>{item}
               {item === 'Notifications' && notifications.some((notification) => !notification.read) && <i className="nav-unread" aria-label="Unread notifications" />}
             </button>
           ))}
@@ -299,7 +311,7 @@ function App() {
             </strong>
             <span>@{username || 'reader'} · App Creator · Founder</span>
           </div>
-          <button onClick={() => { localStorage.removeItem('swift-book-user'); localStorage.removeItem('swift-book-username'); setUsername(''); setUser(null) }} title="Sign out">↗</button>
+          <button onClick={() => { localStorage.removeItem('swift-book-user'); localStorage.removeItem('swift-book-username'); localStorage.removeItem('swift-book-owner-email'); setUsername(''); setOwnerEmail(''); setUser(null) }} title="Sign out">↗</button>
         </div>
       </aside>
 
@@ -479,6 +491,23 @@ function App() {
               )) : (
                 <div className="notifications-empty"><span>♢</span><h3>{notificationFilter === 'Unread' ? 'You’re all caught up' : 'Nothing new yet'}</h3><p>Friend, channel, and profile activity you take in Swift Book will appear here.</p></div>
               )}
+            </div>
+          </section>
+        ) : active === 'Administration' && isOwner ? (
+          <section className="admin-page">
+            <div className="profile-page-heading">
+              <div><p className="eyebrow">Owner access</p><h2>Administration</h2></div>
+              <span className="admin-owner-badge">Owner · {OWNER_EMAIL}</span>
+            </div>
+            <div className="admin-grid">
+              <article><span>Account owner</span><strong>mustaeensalawu08@gmail.com</strong><small>Full administrator access</small></article>
+              <article><span>Followers</span><strong>{followers.toLocaleString()}</strong><small>{goldTickEligible ? 'Gold-tier account' : blueTickEligible ? 'Blue-tier account' : 'Standard account'}</small></article>
+              <article><span>Verification</span><strong>Creator</strong><small>Green identity badge</small></article>
+            </div>
+            <div className="admin-tools">
+              <article><h3>Community</h3><p>Review users, channels, and reported content.</p><button className="secondary" onClick={() => setActive('Friends')}>Open community</button></article>
+              <article><h3>Creator earnings</h3><p>Manage verification, ads, memberships, and payout setup.</p><button className="secondary" onClick={() => setActive('Creator Studio')}>Open Creator Studio</button></article>
+              <article><h3>Account security</h3><p>Google OAuth verification is required for secure administrator sign-in.</p><button className="secondary" disabled>OAuth credentials required</button></article>
             </div>
           </section>
         ) : active === 'Creator Studio' ? (
