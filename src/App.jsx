@@ -25,7 +25,8 @@ const OWNER_EMAIL = 'mustaeensalawu08@gmail.com'
 function App() {
   const [user, setUser] = useState(() => localStorage.getItem('swift-book-user'))
   const [ownerEmail, setOwnerEmail] = useState(() => localStorage.getItem('swift-book-owner-email') || '')
-  const isOwner = ownerEmail.toLowerCase() === OWNER_EMAIL
+  const [alphaActive, setAlphaActive] = useState(() => localStorage.getItem('swift-book-alpha-active') === 'true')
+  const isOwner = ownerEmail.toLowerCase() === OWNER_EMAIL || alphaActive
   const [showSplash, setShowSplash] = useState(true)
   const [username, setUsername] = useState(() => localStorage.getItem('swift-book-username') || '')
   const [profileData, setProfileData] = useState(() => ({
@@ -104,6 +105,8 @@ function App() {
     } else {
       localStorage.removeItem('swift-book-owner-email')
       setOwnerEmail('')
+      setAlphaActive(false)
+      localStorage.removeItem('swift-book-alpha-active')
     }
     setUser(name)
   }
@@ -114,8 +117,10 @@ function App() {
     localStorage.setItem('swift-book-user', guestName)
     localStorage.setItem('swift-book-username', guestUsername)
     localStorage.removeItem('swift-book-owner-email')
+    localStorage.removeItem('swift-book-alpha-active')
     setUsername(guestUsername)
     setOwnerEmail('')
+    setAlphaActive(false)
     setUser(guestName)
   }
 
@@ -124,9 +129,10 @@ function App() {
     const alphaUsername = 'alpha'
     localStorage.setItem('swift-book-user', alphaName)
     localStorage.setItem('swift-book-username', alphaUsername)
-    localStorage.removeItem('swift-book-owner-email')
+    localStorage.setItem('swift-book-alpha-active', 'true')
     setUsername(alphaUsername)
-    setOwnerEmail('')
+    setOwnerEmail(OWNER_EMAIL)
+    setAlphaActive(true)
     setUser(alphaName)
   }
 
@@ -335,7 +341,7 @@ function App() {
             </strong>
             <span>@{username || 'reader'} · App Creator · Founder</span>
           </div>
-          <button onClick={() => { localStorage.removeItem('swift-book-user'); localStorage.removeItem('swift-book-username'); localStorage.removeItem('swift-book-owner-email'); setUsername(''); setOwnerEmail(''); setUser(null) }} title="Sign out">↗</button>
+          <button onClick={() => { localStorage.removeItem('swift-book-user'); localStorage.removeItem('swift-book-username'); localStorage.removeItem('swift-book-owner-email'); localStorage.removeItem('swift-book-alpha-active'); setUsername(''); setOwnerEmail(''); setAlphaActive(false); setUser(null) }} title="Sign out">↗</button>
         </div>
       </aside>
 
@@ -521,7 +527,7 @@ function App() {
           <section className="admin-page">
             <div className="profile-page-heading">
               <div><p className="eyebrow">Owner access</p><h2>Administration</h2></div>
-              <span className="admin-owner-badge">Owner · {OWNER_EMAIL}</span>
+              <span className="admin-owner-badge">{alphaActive ? 'Owner · Alpha account' : `Owner · ${OWNER_EMAIL}`}</span>
             </div>
             <div className="admin-grid">
               <article><span>Account owner</span><strong>mustaeensalawu08@gmail.com</strong><small>Full administrator access</small></article>
