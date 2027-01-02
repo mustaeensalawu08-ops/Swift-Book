@@ -49,6 +49,10 @@ npm run android:apk
 
 The output is `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+## Download
+
+- [Download the latest Android debug APK](releases/Swift-Book.apk)
+
 You can also download a built APK from **Actions → Build Android APK → Artifacts** in GitHub. The artifact is retained for 30 days and can be downloaded on your phone while signed into the repository.
 
 ## Payments
