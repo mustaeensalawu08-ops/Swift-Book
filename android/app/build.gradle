@@ -30,6 +30,18 @@ android {
     }
 }
 
+configurations.configureEach {
+    resolutionStrategy {
+        force "androidx.core:core:1.16.0"
+        force "androidx.core:core-ktx:1.16.0"
+        force "androidx.activity:activity:1.10.1"
+        force "androidx.appcompat:appcompat:1.7.1"
+        force "androidx.fragment:fragment:1.8.8"
+        force "androidx.webkit:webkit:1.14.0"
+        force "androidx.window:window:1.3.0"
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
