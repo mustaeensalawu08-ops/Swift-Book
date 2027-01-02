@@ -119,6 +119,17 @@ function App() {
     setUser(guestName)
   }
 
+  function enterAsAlpha() {
+    const alphaName = 'Alpha'
+    const alphaUsername = 'alpha'
+    localStorage.setItem('swift-book-user', alphaName)
+    localStorage.setItem('swift-book-username', alphaUsername)
+    localStorage.removeItem('swift-book-owner-email')
+    setUsername(alphaUsername)
+    setOwnerEmail('')
+    setUser(alphaName)
+  }
+
   function saveProfile(event) {
     event.preventDefault()
     const nextName = profileDraft.name.trim()
@@ -286,6 +297,7 @@ function App() {
             <button className="primary" type="submit">{mode === 'login' ? 'Sign in' : 'Create account'} <span>→</span></button>
           </form>
           <button className="guest-login" type="button" onClick={enterAsGuest}>Continue without an account</button>
+          <button className="alpha-login" type="button" onClick={enterAsAlpha}>Alpha account</button>
           <p className="privacy">By continuing, you agree to our Terms and Privacy Policy.</p>
         </section>
       </main>
